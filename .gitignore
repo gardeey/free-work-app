@@ -1,2 +1,9 @@
 # Purchased program — copyrighted, do not redistribute
 *.xlsx
+
+# Secrets — DB credentials live here, never commit
+.env
+
+# Python
+__pycache__/
+.venv/

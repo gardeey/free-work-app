@@ -1,0 +1,8 @@
+[Unit]
+Description=Dump workout DB to ~/backups
+
+[Service]
+Type=oneshot
+User=omar
+EnvironmentFile=/home/omar/Projects/free-work-app/server/.env
+ExecStart=/bin/bash -c 'mkdir -p /home/omar/backups && mariadb-dump -h "$DB_HOST" -u "$DB_USER" -p"$DB_PASSWORD" --single-transaction "$DB_NAME" | gzip > /home/omar/backups/workout-$(date +%%F).sql.gz && find /home/omar/backups -name "workout-*.sql.gz" -mtime +30 -delete'
