@@ -75,7 +75,7 @@ def _valid_doc(doc):
     return isinstance(doc, dict) and doc.get("v") == 1 and "ptr" in doc and "logs" in doc
 
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 def index():
     return FileResponse(WEB_DIR / "index.html")
 
