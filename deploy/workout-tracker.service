@@ -1,0 +1,15 @@
+[Unit]
+Description=Workout tracker (FastAPI)
+Wants=network-online.target
+After=network-online.target mariadb.service
+
+[Service]
+User=omar
+WorkingDirectory=/home/omar/Projects/free-work-app/server
+EnvironmentFile=/home/omar/Projects/free-work-app/server/.env
+ExecStart=/home/omar/.local/bin/uv run --frozen uvicorn app.main:app --host 127.0.0.1 --port 8100
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

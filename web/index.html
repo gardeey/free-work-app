@@ -1,5 +1,12 @@
 <title>PPL Tracker</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100f0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PPL Tracker">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <style>
   /* ── Tokens — deliberately dark-committed (gym floor), same in both viewer themes ── */
   :root, :root[data-theme="light"], :root[data-theme="dark"] {
@@ -379,7 +386,46 @@ function load(){
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return normalize(s); } catch(e){}
   return normalize({ v:1, ptr:{p:0,w:0,d:0}, logs:{}, done:{}, bw:[], firstPullup:null, created:Date.now() });
 }
-function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+/* ── Server sync: localStorage is a cache; the server (MariaDB) is the source of truth.
+   save() keeps its old fire-and-forget contract for the ~20 call sites: cache locally
+   at once, then debounce a whole-document PUT. rev is optimistic concurrency — on 409
+   (another device wrote) we adopt the server's state. ── */
+let rev = 0, dirty = false, saving = false, saveTimer = null;
+function cache(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+function save(){ cache(); dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(push, 1500); }
+async function push(){
+  if (saving || !dirty) return;
+  saving = true; dirty = false;
+  try {
+    const r = await fetch("/api/state", { method:"PUT", headers:{"Content-Type":"application/json"},
+                                          body: JSON.stringify({rev, state}) });
+    if (r.ok){ rev = (await r.json()).rev; }
+    else if (r.status === 409){ await adoptServer(); toast("Updated from another device"); }
+    else dirty = true;
+  } catch(e){ dirty = true; }
+  saving = false;
+  if (dirty) saveTimer = setTimeout(push, 4000);
+}
+async function adoptServer(){
+  const d = await (await fetch("/api/state")).json();
+  rev = d.rev; state = normalize(d.state); cache(); rerender();
+}
+async function boot(){
+  try { if (dirty) await push(); else await adoptServer(); }
+  catch(e){ toast("Offline — showing cached data"); }
+}
+window.addEventListener("online", push);
+document.addEventListener("visibilitychange", ()=>{
+  // Last chance before iOS freezes the PWA: flush synchronously-ish with keepalive.
+  if (document.visibilityState === "hidden" && dirty && !saving){
+    dirty = false;
+    fetch("/api/state", { method:"PUT", headers:{"Content-Type":"application/json"},
+                          body: JSON.stringify({rev, state}), keepalive:true })
+      .then(r=>r.ok ? r.json().then(d=>{ rev = d.rev; }) : (dirty = true))
+      .catch(()=>{ dirty = true; });
+  }
+});
 function dayKey(p,w,d){ return p+"-"+w+"-"+d; }
 function curKey(){ const {p,w,d} = state.ptr; return dayKey(p,w,d); }
 function dayLog(k){ if(!state.logs[k]) state.logs[k] = {}; return state.logs[k]; }
@@ -924,7 +970,7 @@ function settingsView(){
   v.append(el("h2",{class:"sec"},"Backup"));
   const bk = el("div",{class:"card"});
   bk.append(el("div",{style:"font-size:13.5px;color:var(--ink-2)"},
-    "Your data lives in this browser only. Export a backup now and then — especially before clearing browser data or switching phones."));
+    "Your data is stored on the home server and cached in this browser. Export still works as a manual backup — restoring imports into the server."));
   const ta = el("textarea",{class:"io",placeholder:"Paste a backup here to restore…","aria-label":"backup data"});
   bk.append(
     el("button",{class:"btn-ghost",onclick:()=>{
@@ -937,12 +983,22 @@ function settingsView(){
       toast("Backup exported + copied");
     }},"Export backup"),
     ta,
-    el("button",{class:"btn-ghost",onclick:()=>{
+    el("button",{class:"btn-ghost",onclick:async ()=>{
+      let s;
       try {
-        const s = JSON.parse(ta.value);
+        s = JSON.parse(ta.value);
         if (!s || s.v !== 1 || !s.ptr || !s.logs) throw 0;
-        state = normalize(s); save(); rerender(); toast("Backup restored");
-      } catch(e){ toast("That doesn't look like a valid backup"); }
+      } catch(e){ toast("That doesn't look like a valid backup"); return; }
+      try {
+        const r = await fetch("/api/import", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(s) });
+        if (!r.ok) throw 0;
+        const d = await r.json();
+        rev = d.rev; state = normalize(d.state); dirty = false; cache(); rerender();
+        toast("Backup imported to server");
+      } catch(e){
+        // Server unreachable — restore locally like before; it syncs when back online.
+        state = normalize(s); save(); rerender(); toast("Restored locally — will sync when online");
+      }
     }},"Restore from pasted backup"));
   v.append(bk);
 
@@ -950,7 +1006,7 @@ function settingsView(){
   const dz = el("div",{class:"card"});
   dz.append(el("button",{class:"btn-ghost danger",onclick:()=>{
     if (confirm("Erase ALL logged workouts and history? This cannot be undone.")){
-      localStorage.removeItem(KEY); state = load(); rerender(); toast("Fresh start");
+      localStorage.removeItem(KEY); state = load(); save(); rerender(); toast("Fresh start");
     }
   }},"Reset everything"));
   v.append(dz);
@@ -979,4 +1035,6 @@ function rerender(){
 }
 rerender();
 applyWake();
+boot();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
 </script>

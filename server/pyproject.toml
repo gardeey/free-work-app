@@ -1,0 +1,10 @@
+[project]
+name = "workout-server"
+version = "0.1.0"
+description = "FastAPI backend for the PPL workout tracker"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pymysql>=1.1",
+]
