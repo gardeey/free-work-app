@@ -1,6 +1,6 @@
 {
-  "name": "PPL Tracker",
-  "short_name": "PPL",
+  "name": "Exertify",
+  "short_name": "Exert",
   "display": "standalone",
   "start_url": "/",
   "background_color": "#100f0d",
