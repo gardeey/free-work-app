@@ -22,8 +22,11 @@ he says otherwise.
 
 ## Stack & architecture
 
-- **Frontend**: `web/index.html` — single self-contained file, vanilla JS, installable
-  PWA (`web/manifest.webmanifest`, `web/sw.js`, `web/icons/`). localStorage is now a
+- **Frontend**: `frontend/` — React 19 + TypeScript + Vite, Tailwind v4, Recharts,
+  zustand + immer store, `vite-plugin-pwa` service worker. `npm run build` emits the
+  installable PWA into `web/` (gitignored build output; the server serves it as-is).
+  Program definition (`src/lib/program.ts`) stays in code; a user-customized program
+  rides inside the state document (`program`, `customEx` keys). localStorage is a
   cache; the server is the source of truth (document-style sync: `GET/PUT /api/state`
   with optimistic `rev`, `POST /api/import` for legacy backups).
 - **Backend**: `server/` — uv project, FastAPI + PyMySQL, **MariaDB with raw SQL**
@@ -37,12 +40,15 @@ he says otherwise.
   one-shot root setup: `deploy/host-setup.sh`.
 - **Access/HTTPS**: `tailscale serve --bg 8100` → `https://<machine>.<tailnet>.ts.net`;
   tailnet membership is the auth (no app-level login). iPhone needs the Tailscale app on.
-- **Deploy** = run from this repo checkout: `git pull && sudo systemctl restart
-  workout-tracker`. Frontend changes also need a `SHELL` cache-name bump in `web/sw.js`.
+- **Deploy** = run from this repo checkout: `git pull && (cd frontend && npm ci &&
+  npm run build) && sudo systemctl restart workout-tracker`. Frontend-only changes
+  need just the build (assets are content-hashed; installed PWAs auto-update).
 - The old claude.ai Artifact copy is legacy/demo only — its CSP blocks calls to this API.
 
 ## Verification conventions
 
-- Frontend: headless Chromium at 390px width against `http://127.0.0.1:8100`.
+- Frontend: `npm run typecheck`, then a Playwright/headless-Chromium pass at 390px
+  width against a **mock API** (never the live DB) — see the session notes in
+  `frontend/README.md`.
 - Backend: `curl /api/health`; import→GET round-trip against the dev DB; after pacman
   MariaDB major bumps run `sudo mariadb-upgrade`, then re-check health.

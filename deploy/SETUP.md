@@ -1,12 +1,27 @@
 # Host setup runbook (Arch Linux, native pacman + systemd)
 
 The app runs from this repo checkout (`/home/omar/Projects/free-work-app`).
-Deploying a change = `git pull && sudo systemctl restart workout-tracker`.
+Deploying a change:
+
+```bash
+git pull
+(cd frontend && npm ci && npm run build)   # rebuilds web/ — needed for any frontend change
+sudo systemctl restart workout-tracker     # only needed for server/ changes
+```
 
 ## 1. Packages
 
 ```bash
-sudo pacman -S --needed mariadb tailscale
+sudo pacman -S --needed mariadb tailscale nodejs npm
+```
+
+## 1b. Frontend build
+
+`web/` is build output (gitignored). Build it once before starting the service and
+after every frontend change:
+
+```bash
+cd frontend && npm ci && npm run build
 ```
 
 ## 2. MariaDB
