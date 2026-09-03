@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+/* ── Design tokens. Dark is the gym-floor default; light is opt-in or system. ── */
+:root {
+  --bg: #100f0d; --surface: #1b1916; --surface-2: #26221d; --surface-3: #312c25; --line: #2e2a24;
+  --ink: #f2ede4; --ink-2: #a89f90; --muted: #6e675c;
+  --accent: #e5a83b; --accent-ink: #191307; --accent-soft: rgba(229,168,59,.14);
+  --good: #22b422; --good-ink: #ffffff; --bad: #e66767;
+  --chart-1: #3987e5; --chart-2: #199e70; --chart-grid: #2c2c2a;
+  --push: #d95926; --pull: #3987e5; --legs: #199e70; --upper: #9085e9; --lower: #d55181;
+  --shadow: 0 10px 30px rgba(0,0,0,.55);
+}
+:root[data-theme="light"] {
+  --bg: #f6f2ea; --surface: #ffffff; --surface-2: #f0ebe1; --surface-3: #e6dfd2; --line: #e3dccf;
+  --ink: #1c1915; --ink-2: #5f574c; --muted: #8b8376;
+  --accent: #b9780a; --accent-ink: #ffffff; --accent-soft: rgba(185,120,10,.12);
+  --good: #178f17; --good-ink: #ffffff; --bad: #c0392b;
+  --chart-1: #2f6fc4; --chart-2: #1a8a63; --chart-grid: #e6e0d4;
+  --shadow: 0 10px 30px rgba(40,30,10,.18);
+}
+
+@theme inline {
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-surface-2: var(--surface-2); --color-surface-3: var(--surface-3);
+  --color-line: var(--line); --color-ink: var(--ink); --color-ink-2: var(--ink-2); --color-muted: var(--muted);
+  --color-accent: var(--accent); --color-accent-ink: var(--accent-ink); --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good); --color-good-ink: var(--good-ink); --color-bad: var(--bad);
+  --font-sans: -apple-system, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+}
+
+@layer base {
+html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-sans); font-size: 16px; line-height: 1.45;
+  -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none;
+}
+* { box-sizing: border-box; }
+/* Kill the double-tap zoom and 300ms delay on every control — the #1 iOS "layout bug" in v1. */
+button, a, input, select, textarea, [role="button"] { touch-action: manipulation; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+button:disabled { opacity: .5; cursor: default; }
+:where(button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 16px minimum stops iOS Safari auto-zooming on focus. */
+input, select, textarea { font: inherit; font-size: 16px; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; }
+input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.tnum { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+}
+
+.safe-b { padding-bottom: env(safe-area-inset-bottom); }
+.safe-t { padding-top: env(safe-area-inset-top); }
+
+/* Horizontal pager — native swipe with scroll snap. */
+.pager { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; align-items: flex-start; gap: 12px; scroll-padding: 0 14px; padding: 0 14px; }
+.pager::-webkit-scrollbar { display: none; }
+.pager > * { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; }
+.no-scrollbar { scrollbar-width: none; } .no-scrollbar::-webkit-scrollbar { display: none; }
+
+.press { transition: transform .08s ease, background-color .12s; }
+.press:active { transform: scale(.96); }
+
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes pop { 0% { transform: scale(.9); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+.skeleton { background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%); background-size: 800px 100%; animation: shimmer 1.4s infinite linear; border-radius: 10px; }
+
+details.mini > summary { list-style: none; cursor: pointer; }
+details.mini > summary::-webkit-details-marker { display: none; }
+details.mini > summary::before { content: "▸"; color: var(--muted); font-size: 11px; margin-right: 6px; display: inline-block; transition: transform .15s; }
+details.mini[open] > summary::before { transform: rotate(90deg); }

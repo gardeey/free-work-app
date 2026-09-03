@@ -1,11 +1,12 @@
 # PPL Workout Tracker
 
 A mobile-first workout tracker for a 5-day Push/Pull/Legs/Upper/Lower split, now a
-self-hosted **PWA**: a single-file vanilla-JS frontend backed by FastAPI + MariaDB,
-served over HTTPS through Tailscale and installable to the iPhone home screen.
+self-hosted **PWA**: a React + TypeScript frontend (Vite, Tailwind, Recharts) backed by
+FastAPI + MariaDB, served over HTTPS through Tailscale and installable to the iPhone
+home screen.
 
 ```
-iPhone PWA (web/index.html + sw.js)
+iPhone PWA (frontend/ → built into web/)
    │  https://<machine>.<tailnet>.ts.net   (tailscale serve → 127.0.0.1:8100)
    ▼
 FastAPI (server/, uv + PyMySQL raw SQL)      systemd: workout-tracker.service
@@ -31,8 +32,10 @@ tables (`sets`, `exercise_logs`, `workout_days`, …) so history is queryable SQ
 
 ## Development
 
-- Frontend: edit `web/index.html`, reload. Verify at 390px width. Bump `SHELL` in
-  `web/sw.js` to push updates to installed PWAs.
+- Frontend: `cd frontend && npm install && npm run dev` (Vite on :5173, proxies `/api`
+  to :8100; set `API_ORIGIN` to point elsewhere). `npm run build` writes the app to
+  `web/`, which the server serves. Hashed assets + the generated service worker mean
+  installed PWAs pick up new builds automatically — no manual cache bump.
 - Backend: `cd server && uv run uvicorn app.main:app --port 8100` (needs `server/.env`,
   see `.env.example`). Schema changes go in `migrations/` and apply via
   `migrations/migrate.sh`.
